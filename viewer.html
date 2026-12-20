@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="light">
+<meta name="description" content="查看单股收盘复盘、日 K 线和次日价格推演。">
+<title>潮汐 · 个股复盘</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#193442;background:#f1f5f7;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}header{background:#102837;color:white}.wrap{max-width:1100px;margin:auto;width:95%}.flex,nav,.row,.btns{display:flex;align-items:center;justify-content:space-between;gap:10px}nav{padding:12px 0}.brand{display:flex;align-items:center;gap:9px;font-size:18px;letter-spacing:.02em}.brand svg{width:30px;height:30px}nav small{font-size:13px;color:#c3d6dc}
+small,.muted{font-size:13px;color:#546f80}button,input,textarea{font:inherit;border-radius:7px;padding:7px 13px;min-width:0}input,textarea{background:white;border:1px solid #c8d6df;color:#193442}button{background:#e8eff2;color:#214352;border:none;cursor:pointer;font-weight:600;white-space:nowrap}button:hover{filter:brightness(.96)}button:focus-visible,:focus-visible{outline:2px solid #11bcb1;outline-offset:2px}
+.primary{background:#006f69;color:white}h1,h2,h3,p{margin:0}h1{font-size:23px}h2{font-size:16px}p{line-height:1.65}main{padding:15px 0 26px}section{background:#fff;border-radius:12px;border:1px solid #dce7ec;padding:16px;min-width:0}
+#blank{max-width:510px;margin:10vh auto 0;padding:28px}#blank h1{margin-bottom:10px}#blank textarea{display:block;width:100%;margin:16px 0 10px;resize:vertical}#blank button{width:100%}#blank small{display:block;margin-top:12px}
+#titlebar{margin-bottom:12px;flex-wrap:wrap}#titlebar div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#price{font-size:24px}#pct{font-size:16px}.red{color:#c21c36}.green{color:#007749}.dark .red{color:#ff8787}.dark .green{color:#56ed9d}.dark{color:#f1f7fb;background:#133345;border-color:#143648}.dark small{color:#c2d6df}
+#summary{display:flex;flex-direction:column;gap:9px;justify-content:space-between;background:linear-gradient(115deg,#174152,#102837)}#verdict{font-size:26px;line-height:1.25;color:#a5ecdd}#evidence{min-height:48px}#evidence p+p{color:#cfdee6;font-size:13px;margin-top:5px}
+#levels{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;background:#ffffff10;border-radius:8px}#levels b{display:block;font-size:19px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#plot{background:#101b29;padding:12px;display:flex;flex-direction:column;gap:5px}
+.btns{gap:4px;justify-content:start}.btns button{font-size:13px;padding:4px 10px;background:#263d50;color:#def0fb}.btns button.on{color:#102837;background:#a6ecdb}
+#ma,#ohlc{display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:13px;flex-wrap:wrap}
+#graph{position:relative;min-height:175px;flex:1;touch-action:pan-y;cursor:crosshair}
+#graph svg{position:absolute;width:100%;height:100%;overflow:visible}svg text{font:12px Arial,sans-serif}
+#bar{display:flex;justify-content:space-between;align-items:center;background:white;border:1px solid #dce7ec;border-radius:10px;gap:7px;margin:10px 0;padding:11px 15px;flex-wrap:wrap}
+#bar div small{display:block}#bar div b{font-size:15px}
+.row{border-bottom:1px solid #e2ebef;padding:8px 0}.row:last-child{border:0}.row b{text-align:right}
+#buytitle{margin:10px 0 2px;font-size:19px}#why{margin-bottom:8px}#checks{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}
+#checks .row{border-bottom:1px solid #e3ebef}#checks .hit{color:#006a69}#checks b{font-size:13px}
+#rule{margin-top:13px;padding:9px 11px;background:#f0f5f7;border-radius:7px}
+#simline{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:12px}#simline input{width:115px}#slider{width:100%;padding:0;margin:14px 0;accent-color:#007b73}#message{color:#045854;font-weight:600;margin-bottom:6px}table{width:100%;border-collapse:collapse}th,td{font-size:13px;text-align:right;padding:6px 0;border-bottom:1px solid #e5ecef}th:first-child,td:first-child{text-align:left}th{font-weight:500;color:#597485}
+#smallprint{padding:14px 2px 0;font-size:12px;line-height:1.7;color:#536975}
+@media(max-width:800px){.wrap{width:96%}section{padding:12px}#ma,#ohlc{font-size:12px}.btns button{padding:4px 6px}#checks{grid-template-columns:1fr}#bar{padding:10px}}
+@media(max-width:660px){.grid{grid-template-columns:1fr}.wrap{width:94%}h1{font-size:20px}main{padding-top:9px}#titlebar{margin-bottom:8px;gap:3px 10px}#titlebar div{gap:6px}#price{font-size:20px}#pct{font-size:14px}#summary{gap:7px}#verdict{font-size:22px}#evidence{min-height:0}#levels{padding:7px 10px}#levels b{font-size:17px}#graph{min-height:185px}#bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 14px}#checks{grid-template-columns:1fr 1fr}#checks .row{font-size:13px;gap:4px}nav small{font-size:12px}.brand{font-size:16px}#blank{margin-top:6vh;padding:20px}#ohlc,#ma{font-size:12px}}
+</style></head>
+<body>
+<header><nav class="wrap"><strong class="brand"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none"><rect width="40" height="40" rx="12" fill="#9df1d9"/><path d="M6 25l8-10 8 9 12-14M7 31l7-8 8 9 12-14" stroke="#103744" stroke-width="3.1" stroke-linejoin="round"/></svg>潮汐 · 个股复盘</strong><small id="date">交互分享</small></nav></header>
+<main class="wrap">
+<section id="blank"><h1>打开一份个股复盘</h1><p class="muted">请打开对方分享的完整链接，或将链接粘贴到下方。可查看日 K 线、买卖依据，并模拟次日收盘价。</p><form id="paste"><textarea id="address" aria-label="完整的分享链接" rows="3" required placeholder="粘贴完整链接，包含 # 后的内容"></textarea><button class="primary">查看复盘</button></form><small id="tip" role="status">这个页面没有股票目录，只有完整链接能打开对应的复盘。</small></section>
+<div id="report" hidden>
+<div id="titlebar" class="flex"><div><h1 id="company"></h1><small id="code"></small><b id="phase"></b></div><div><small id="priceLabel">收盘</small><b id="price"></b><b id="pct"></b></div></div>
+<div class="grid">
+<section class="dark" id="summary"><div class="flex"><small id="advice">卖出与持有建议</small><span id="moves"></span></div><h2 id="verdict"></h2><div id="evidence"></div><div id="levels"><div><small>次日 MA10 分界价</small><b id="turn"></b></div><div><small>次日 MA5 回踩价</small><b id="touch"></b></div></div><small id="ifflat"></small></section>
+<section class="dark" id="plot"><div class="flex"><h2>日 K 与均线</h2><div id="periods" class="btns"></div></div><div id="ma"></div><div id="ohlc"></div><div id="graph" tabindex="0" aria-label="日 K 线图，可用左右方向键查看历史行情"></div><div class="flex"><small id="nbar"></small><small id="when"></small></div></section>
+</div>
+<div id="bar"></div>
+<div class="grid">
+<section><h2>次日收盘推演</h2><div id="simline"><label>收盘价 <input id="priceInput" type="number" min="0.01" step="0.01"></label><b id="gain"></b><button id="reset">平盘</button></div><small id="bounds" style="display:block;margin-top:8px"></small><input id="slider" type="range" step=".1" value="0" aria-label="模拟次日涨跌幅"><p id="message"></p>
+<table><thead><tr><th>均线</th><th>今日</th><th>分界价</th><th>回踩价</th><th>推演值</th></tr></thead><tbody id="values"></tbody></table>
+</section>
+<section><h2>空仓买入判断</h2><h3 id="buytitle"></h3><p id="why"></p><div id="checks"></div><p id="rule" class="muted">买入与持有分别判断。推演只改变假设下的均线，不改变原复盘结论。</p></section>
+</div><p id="smallprint">推演按快照收盘价和板块常规涨跌幅计算，特殊交易日以交易所公布为准。这是一份分享时的行情快照，不会自动更新。盘中按当时价格假设收盘，量比按已交易时间折算，所有收盘条件须等收盘确认。按公开行情条件复盘，不含分享者持仓和个人止损线。链接内容可被转发或修改，请核对日期和行情，勿据此直接交易。</p>
+</div></main>
+<script>
+'use strict'
+const embedded=""
+const el=id=>document.getElementById(id)
+const text=(id,t)=>{el(id).textContent=t}
+const fmt=n=>Number.isFinite(n)?n.toFixed(2):'—'
+const pct=n=>(n>0?'+':'')+fmt(n)+'%'
+const mean=(p,n)=>p.length<n?null:p.slice(-n).reduce((a,b)=>a+b,0)/n
+const tone=n=>n>0?'red':n<0?'green':''
+const color=t=>/^(多转空|空(?!转多))/.test(t)?'green':/^(空转多|多)/.test(t)?'red':''
+const h=(tag,value,cls='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=value;return n}
+function sentence(str){
+ const u=document.createDocumentFragment()
+ for(const part of str.split(/((?:多转空|空转多)[0-9]*|多(?=头))/g))u.append(/^(?:多转空|空转多)[0-9]*$|^多$/.test(part)?h('b',part,color(part)):document.createTextNode(part))
+ return u
+}
+function unpack(code){
+ if(!/^v1\.[A-Za-z0-9_-]{30,6500}$/.test(code))throw Error()
+ const src=Uint8Array.from(atob(code.slice(3).replace(/-/g,'+').replace(/_/g,'/')),a=>a.charCodeAt(0))
+ let j=0
+ function take(){
+   let v=0,m=1
+   for(let z=0;z<6&&j<src.length;z++){
+    const c=src[j++];v+=(c&127)*m
+    if(c<128)return v
+    m*=128
+   }
+   throw Error()
+ }
+ const length=take(),meta=JSON.parse(new TextDecoder().decode(src.slice(j,j+length)))
+ j+=length
+ if(!Array.isArray(meta)||![17,18].includes(meta.length))throw Error()
+ const [c,name,stage,prior,rank,buy,why,evidence,checks,group,tide,flow,vr,index,period,limit,fresh,live]=meta
+ if(!/^\d{6}$/.test(c)||![name,stage,prior,buy,why,group,tide,index].every(x=>typeof x==='string'&&x.length<220)||!Array.isArray(evidence)||evidence.length>3||!evidence.every(x=>typeof x==='string'&&x.length<250)||!Array.isArray(checks)||checks.length!==4||![20,60,120].includes(period)||!Number.isInteger(rank)||rank<0||rank>4)throw Error()
+ if(live!=null&&(!Array.isArray(live)||typeof live[0]!=='string'||typeof live[1]!=='string'||live[0].length>20||live[1].length>16))throw Error()
+ const n=take(),scale=take()
+ if(n<15||n>139||![100,1000,10000].includes(scale)||!Number.isInteger(limit)||limit>120||limit<1||limit>n)throw Error()
+ const p=[],bars=[]
+ let day=0,last=0
+ function diff(){const k=take();return k%2?-(k+1)/2:k/2}
+ for(let i=0;i<n;i++){
+   const gap=take(); day+=Math.floor(gap/2)
+   const close=last+diff();last=close
+   const c=close/scale
+   if(!(c>0&&c<1e7&&day>0&&day<100000))throw Error()
+   const b={c,day:new Date(day*86400000).toISOString().slice(0,10)}
+   if(gap%2){
+    b.o=(close+diff())/scale;b.h=(close+take())/scale;b.l=(close-take())/scale
+    if(b.h<Math.max(b.o,c)||b.l>Math.min(b.o,c)||b.l<=0)throw Error()
+   }
+   p.push(c);bars.push(b)
+ }
+ if(j!==src.length)throw Error()
+ return {c,name,stage,prior,rank,buy,why,evidence,checks,group,tide,flow,vr,index,period,limit,fresh,p,bars,live}
+}
+let data,win
+function plot(){
+ const {p,bars}=data,box=el('graph'),w=box.clientWidth,hgt=box.clientHeight,n=Math.min(win,p.length)
+ if(w<90||hgt<65)return
+ const slice=bars.slice(-n),ns=[5,10,20],pal=['#fff','#ff92d5','#ffdf45']
+ const series=ns.map(k=>slice.map((_,j)=>mean(p.slice(0,p.length-n+j+1),k)))
+ const vals=series.flat().filter(Number.isFinite)
+ slice.forEach(o=>{if(o.o)vals.push(o.h,o.l)})
+ const hi=Math.max(...vals),lo=Math.min(...vals),pad=(hi-lo)*.06||.01
+ const top=hi+pad,span=hi-lo+2*pad,base=hgt-24,end=w-Math.max(45,fmt(top).length*7+8),dx=end/n
+ const x=j=>(j+.5)*dx,y=v=>6+(top-v)*(base-6)/span,barW=Math.min(16,dx*.7)
+ const ink=(b,j)=>b.c>b.o||b.c===b.o&&b.c>=(p[p.length-n+j-1]??b.c)?'#ff5057':'#20d692'
+ const body=slice.map((b,j)=>{
+   if(!b.o)return ''
+   const diff=Math.abs(y(b.c)-y(b.o)),col=ink(b,j)
+   return '<path d="M'+x(j)+' '+y(b.h)+'V'+y(b.l)+'" stroke="'+col+'"/><rect fill="'+col+'" x="'+(x(j)-barW/2)+'" y="'+(y(Math.max(b.o,b.c))-Math.max(0,1.3-diff)/2)+'" width="'+barW+'" height="'+Math.max(diff,1.3)+'"/>'
+ }).join('')
+ const curves=series.map((a,i)=>'<polyline fill="none" stroke-linejoin="round" stroke-width="1.5" stroke="'+pal[i]+'" points="'+a.map((v,j)=>v==null?'':fmt(x(j))+','+fmt(y(v))).join(' ')+'"/>').join('')
+ const grid=Array.from({length:5},(_,j)=>{let v=top-span*j/4;return '<path d="M0 '+y(v)+'H'+end+'" stroke="#314352" stroke-dasharray="3 4"/><text fill="#bccbd7" text-anchor="end" x="'+w+'" y="'+(y(v)+4)+'">'+fmt(v)+'</text>'}).join('')
+ const ticks=[0,.5,1].map((u,i)=>{const j=Math.round(u*(n-1));return '<text fill="#b8c8d5" text-anchor="'+['start','middle','end'][i]+'" x="'+x(j)+'" y="'+(hgt-4)+'">'+slice[j].day.slice(5)+'</text>'}).join('')
+ box.innerHTML='<svg viewBox="0 0 '+w+' '+hgt+'" role="img" aria-label="日 K 与三条均线">'+grid+body+curves+ticks+'<path id="cross" fill="none" stroke="#dde6ed" opacity=".6" stroke-dasharray="3 3"/></svg>'
+ let pos=n-1
+ function aim(i,hover=true){
+   pos=Math.max(0,Math.min(i,n-1));const b=slice[pos]
+   el('cross').setAttribute('d',hover?'M'+x(pos)+' 0V'+base+(b.o?'M0 '+y(b.c)+'H'+end:''):'')
+   el('ma').replaceChildren(...ns.map((k,r)=>{const t=h('b','MA'+k+' '+fmt(series[r][pos]));t.style.color=pal[r];return t}))
+   el('ohlc').replaceChildren(...['开','高','低','收'].map((t,r)=>{const u=h('span',t+' '+fmt([b.o,b.h,b.l,b.c][r]));u.style.color=b.o?ink(b,pos):'#fff';return u}))
+   text('when',b.day)
+ }
+ box.onpointermove=box.onpointerdown=e=>aim(Math.floor((e.clientX-box.getBoundingClientRect().left)/dx))
+ box.onpointerleave=e=>{if(e.pointerType!=='touch')aim(n-1,false)}
+ box.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();aim(pos+(e.key==='ArrowLeft'?-1:1))}}
+ text('nbar',slice.every(t=>t.o)?n+' 个交易日':'开高低不全的日期不画 K 线')
+ aim(pos,false)
+}
+function priceBand(code,close){
+ const [board,rate]=/^(92|4|8)/.test(code)?['北交所',30]:/^30/.test(code)?['创业板',20]:/^68[89]/.test(code)?['科创板',20]:['主板',10]
+ const base=Math.round(close*100)
+ const lo=Math.max(1,Math.min(base-1,Math.floor((base*(100-rate)+50)/100)))/100
+ const hi=Math.max(base+1,Math.floor((base*(100+rate)+50)/100))/100
+ const clamp=v=>Math.max(lo,Math.min(hi,Math.round((v+Number.EPSILON)*100)/100))
+ const range=board+' ±'+rate+'%　跌停 '+lo.toFixed(2)+'　涨停 '+hi.toFixed(2)
+ return {lo,hi,rate,board,clamp,range}
+}
+function bindPrices(code,a,input,slider,reset,note,report){
+ const band=priceBand(code,a),{rate,lo,hi,clamp}=band
+ note.textContent=band.range
+ input.min=lo.toFixed(2);input.max=hi.toFixed(2);input.step='0.01'
+ slider.min=-rate;slider.max=rate;slider.step='0.1'
+ function update(price,write=true,fromSlider=false){
+   const v=clamp(price)
+   if(write)input.value=v.toFixed(2)
+   if(!fromSlider)slider.value=v===hi?rate:v===lo?-rate:(v/a-1)*100
+   report(v,band)
+ }
+ slider.oninput=()=>update(a*(1+Number(slider.value)/100),true,true)
+ input.oninput=()=>{
+   const v=input.valueAsNumber
+   if(Number.isFinite(v)&&v>=lo)update(v,v>hi)
+   else report(null,band)
+ }
+ const commit=()=>update(Number.isFinite(input.valueAsNumber)?input.valueAsNumber:a)
+ input.onblur=commit
+ input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commit()}}
+ reset.onclick=()=>update(a)
+ reset.onclick()
+}
+
+function simulate(v,band){
+ const p=data.p,a=p.at(-1)
+ if(!Number.isFinite(v)||v<=0||v>1e7){text('message','请输入涨跌停范围内的价格');text('gain','');text('values','');return}
+ text('gain',v===band.hi?'涨停价':v===band.lo?'跌停价':pct((v/a-1)*100));el('gain').className=tone(v-a)
+ text('message','MA10 '+(v>p.at(-10)?'上行':v<p.at(-10)?'向下，触发离场条件':'走平')+' · '+(v>=mean(p,4)?'守住 MA5':'低于 MA5'))
+ el('values').replaceChildren(...[5,10,20,34,55].map(n=>{
+   const r=h('tr',''),cur=mean(p,n),cut=p.at(-n)
+   const next=cur==null?'—':fmt(cur+(v-cut)/n)+(v>cut?' ↑':v<cut?' ↓':' →')
+   r.append(...['MA'+n,fmt(cur),fmt(cut),cur==null?'—':fmt(mean(p,n-1)),next].map((value,j)=>h('td',value,j===4?tone(v-cut):'')));return r
+ }))
+}
+function show(d){
+ data=d;win=Math.min(d.period,d.limit)
+ const p=d.p,a=p.at(-1),chg=(a/p.at(-2)-1)*100
+ el('blank').hidden=true;el('report').hidden=false
+ document.title=d.name+' '+d.c+' · 潮汐复盘'
+ const partial=!!d.live?.[2]
+ text('date',d.live?d.live[0]+' · '+d.live[1]:d.bars.at(-1).day+' · 收盘快照')
+ text('priceLabel',partial?'现价':'收盘')
+ text('advice',partial?'盘中推演 · 收盘待确认':'卖出与持有建议')
+ if(partial)text('rule','按快照现价假设今日收盘，所列条件仍需收盘确认。量比已按交易时间折算。')
+ else text('rule','买入与持有分别判断。推演只改变假设下的均线，不改变原复盘结论。')
+ text('company',d.name);text('code',d.c);text('phase',d.stage);el('phase').className=color(d.stage)
+ text('price',fmt(a));text('pct',pct(chg));el('price').className=el('pct').className=tone(chg)
+ el('moves').replaceChildren(h('b',d.prior,color(d.prior)),' → ',h('b',d.stage,color(d.stage)))
+ text('verdict',partial?['盘中持有观察','盘中观察','减仓预警','减半预警','退出预警'][d.rank]:(d.fresh?'':'历史复盘 · ')+['继续持有','持有观察','考虑减仓','建议减半','退出信号'][d.rank])
+ el('evidence').replaceChildren(...d.evidence.map(t=>{const u=h('p','');u.append(sentence(t));return u}))
+ text('turn',fmt(p.at(-10))+' 元');text('touch',fmt(mean(p,4))+' 元')
+ text('ifflat',a<p.at(-10)?'若次日平盘，MA10 向下。':a>p.at(-10)?'若次日平盘，MA10 向上。':'若次日平盘，MA10 走平。')
+ text('buytitle',d.buy);text('why',d.why)
+ el('checks').replaceChildren(...['回踩收回','上升延续','破位观察','5破10 推演'].map((k,j)=>{
+   const line=h('div','','row');line.append(h('span',k),h('b',d.checks[j]===null?'待核验':d.checks[j]?'命中':'未命中',d.checks[j]?'hit':'muted'));return line
+ }))
+ const flow=d.flow==null?'—':Math.abs(d.flow)<1?fmt(d.flow*10000)+' 万':fmt(d.flow)+' 亿'
+ el('bar').replaceChildren(...[['上证阶段',d.index||'—',color(d.index)],[(partial?'折算量比':'量比'),fmt(d.vr),''],['主力净流入',flow,tone(d.flow)],['分组动向',[d.group,d.tide].filter(Boolean).join(' · ')||'未覆盖','']].map(([k,v,cls])=>{
+   const t=h('div','');const b=h('b','',cls);b.append(sentence(v));t.append(h('small',k),b);return t
+ }))
+ el('periods').replaceChildren(...Array.from(new Set([20,60,120].map(n=>Math.min(n,d.limit)))).map(n=>{
+   const btn=h('button',n+' 日',n===win?'on':'');btn.onclick=()=>{win=n;for(const b of el('periods').children)b.className=b===btn?'on':'';plot()};return btn
+ }))
+ bindPrices(d.c,a,el('priceInput'),el('slider'),el('reset'),el('bounds'),simulate)
+ plot()
+}
+function openReport(code){
+ try{show(unpack(code))}
+ catch(e){data=null;el('report').hidden=true;el('blank').hidden=false;text('tip','链接内容不完整或版本不符。请重新复制完整链接，或请分享者发送离线网页。')}
+}
+el('paste').onsubmit=e=>{e.preventDefault();const raw=el('address').value.trim().split('#').pop();openReport(raw)}
+if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(data)plot()}).observe(el('graph'))
+else window.addEventListener('resize',()=>{if(data)plot()})
+window.onhashchange=()=>{if(location.hash)openReport(location.hash.slice(1));else location.reload()}
+if(embedded||location.hash)openReport(embedded||location.hash.slice(1))
+</script></body></html>
