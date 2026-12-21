@@ -293,11 +293,6 @@ dialog::backdrop{background:#0a253766}dialog p,dialog li{font-size:13px;line-hei
 #detail .check p{grid-area:2/1/3/-1}
 #detail .check .flag{grid-area:1/2}
 .limits,.trend-pair,.sim-key{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;font-size:12px}
-#decision .price-pair{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:2px 6px;align-items:center;font-size:12px}
-.price-pair>span,.price-pair>b{text-align:right}
-.price-pair>b{font-size:14px}
-.price-pair>span{color:#c2d8df}
-.price-pair>button{justify-self:start}
 #trade .shown-rule{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:6px;padding:5px 0;font-size:12px;border-bottom:1px solid var(--edge)}
 #trade .shown-rule p{margin:1px 0;color:#405866;overflow-wrap:anywhere}
 #trade .shown-rule .flag{white-space:normal;text-align:center}
@@ -461,7 +456,7 @@ dialog::backdrop{background:#0a253766}dialog p,dialog li{font-size:13px;line-hei
     <div id="comparison" data-focus="advice">
   <div class="compact-header"><span>点选下方卡片查看详情</span><div class="periods" aria-label="同步切换日 K 周期"></div></div>
   <div class="overview">
-    <button class="mini-pick" id="adviceMini" data-panel="advice" aria-controls="decision"><span class="mini-title">卖出与持有建议</span><strong id="miniVerdict"></strong><span class="mini-support">次日 MA10 拐头价</span><b id="miniTurn"></b></button>
+    <button class="mini-pick" id="adviceMini" data-panel="advice" aria-controls="decision"><span class="mini-title">卖出与持有建议</span><strong id="miniVerdict"></strong><span class="mini-support">次日 MA10 分界</span><b id="miniTurn"></b></button>
     <button class="mini-pick" id="stockMini" data-panel="stock" aria-controls="chartbox"><span class="mini-title">日 K 与均线</span><span class="mini-price"></span><span class="spark"></span></button>
     <button class="mini-pick" id="indexMini" data-panel="index" aria-controls="indexChartbox"><span class="mini-title">上证指数</span><span class="mini-price"></span><span class="spark"></span></button>
   </div>
@@ -1322,10 +1317,8 @@ function render(){
  <div class="pressure">${g.name&&g.bull!=null?
    '<span>'+esc(g.name)+' · '+stageText(g.tide?.label||g.phase||g.observer?.time||'分组')+'</span><span>多占比 <b>'+fmt(g.bull)+'%</b></span><span>扩散率 <b>'+fmt(g.observer?.fresh?g.observer.spread:g.tide?.now)+(g.observer?.fresh||g.tide?.now!=null?'%':'')+'</b></span>':
    '<span>MA5 <b>'+fmt(s.m5)+'</b></span><span>MA10 <b>'+fmt(s.m10)+'</b></span><span>量比 <b>'+fmt(x.vr)+'</b></span>'}</div>
- <div class="next price-pair">
-  <button data-go="simulate">次日推演</button><span>拐头价</span><span>回踩价</span>
-  ${project(s,s.a).rows.slice(0,2).reverse().map(r=>'<div>次日 MA'+r.n+'</div><b>'+fmt(r.cut)+'</b><b>'+fmt(r.touch)+'</b>').join('')}
- </div>`
+ <div class="next"><div class="flex between"><span>次日 MA10 分界价</span></div>
+ <div class="flex between"><strong>${formatPrice(s.tomorrow)} 元</strong><span>${x.live?.partial?'距现价':'距今收'} ${pct(ret(s.tomorrow,s.a))}</span></div><div class="sub">${s.d10<0?'收盘高于此价才转升。':'收盘低于此价将转降。'}${s.flat?'平盘则下行。':''}</div></div>`
  $('warnings').innerHTML=s.warnings.map(t=>'<span>'+esc(t)+'</span>').join('　')
  if(s.age===0||!s.validDate||!x.fresh)$('warnings').innerHTML='<b>'+$('warnings').innerHTML+'</b>'
  comparison.verdict(s.title,fmt(s.tomorrow))
