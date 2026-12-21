@@ -252,7 +252,7 @@ function makeComparison(changePeriod){
      date:card.querySelector('.candle-date'),src:card.querySelector('.candle-src'),spark:mini.querySelector('.spark'),name:i?'上证指数':'个股',i}
  })
  const controls=root.querySelectorAll('.periods'),pickers=root.querySelectorAll('.mini-pick')
- let stock,index,period=60,loading=false,active='advice',frames=[],raf
+ let stock,index,period=20,loading=false,active='advice',frames=[],raf
  function verdict(title,turn){
    by('miniVerdict').textContent=title
    by('miniTurn').textContent=turn
@@ -435,7 +435,7 @@ function simulate(v,band){
  }))
 }
 function show(d){
- data=d;win=Math.min(d.period,d.limit)
+ data=d;win=Math.min(20,d.limit)
  const p=d.p,a=p.at(-1),chg=(a/p.at(-2)-1)*100
  el('blank').hidden=true;el('report').hidden=false
  document.title=d.name+' '+d.c+' · 潮汐复盘'
