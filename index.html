@@ -1250,6 +1250,24 @@ function tideSession(ms=Date.now()){
  if(t>='15:00')return '已收盘'
  return ''
 }
+// Only the visible GitHub Pages tab polls the selected stock.
+if(location.hostname==='luckybdbd.github.io'){
+ let nextPoll=Date.now()+60000
+ function autoTick(){
+   if(document.hidden||tideSession()||Date.now()<nextPoll||$('drawer').open)return
+   if($('stock').hidden){
+     if(!$('notice').querySelector('button.auto-open')||quote)return
+     nextPoll=Date.now()+60000
+     $('notice').querySelector('button.auto-open').click()
+     return
+   }
+   if(!quote||$('liveQuote').disabled)return
+   nextPoll=Date.now()+60000
+   requestQuote()
+ }
+ setInterval(autoTick,15000)
+ document.addEventListener('visibilitychange',autoTick)
+}
 async function show(c,live=false,snapshot=null){
  clearTimeout(liveTimer);syncButtons(false);showStamp('');$('notice').classList.remove('manual-intro')
  const id=++seq;$('matches').hidden=true;$('q').value='';hits=[]
@@ -1478,7 +1496,7 @@ get('list').then(x=>{db=x;names=new Map(x.items);market(x);shortcuts();$('q').di
      notice.textContent=rest+' · 已暂停自动查询。可搜索股票或手动查看行情。 '
      const btn=document.createElement('button')
      btn.className='primary';btn.textContent='查看 '+(names.get(initial)||initial)+' 行情'
-     btn.onclick=()=>show(initial);notice.append(btn)
+     btn.classList.add('auto-open');btn.onclick=()=>show(initial);notice.append(btn)
    }
  }
  return
