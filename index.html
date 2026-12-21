@@ -983,7 +983,10 @@ const $=id=>document.getElementById(id),{fmt,pct,mean,ret,study,project}=Tide,
  get=async route=>{
    const live=route.startsWith('live/'),c=live?route.slice(5):route
    if(route==='list')return {items:publicStocks}
-   return Direct.load(c,live)
+   const result=await Direct.load(c,live)
+   // Store the last public quote only, before applying personal settings.
+   try{localStorage.setItem('tide.last-public-quote.v1',JSON.stringify(result))}catch{}
+   return result
  },
  storeKey='tide.book.v2', recentKey='tide.recent.v2',
  read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}}
@@ -1098,13 +1101,21 @@ async function requestQuote(real=true){
  }
 }
 $('liveQuote').onclick=()=>requestQuote()
-async function show(c){
+function tideSession(ms=Date.now()){
+ const d=new Date(ms+28800000),t=d.toISOString().slice(11,16)
+ if(d.getUTCDay()%6===0)return '休市'
+ if(t>='11:30'&&t<'13:00')return '午间休盘'
+ if(t<'09:30')return '盘前'
+ if(t>='15:00')return '已收盘'
+ return ''
+}
+async function show(c,snapshot=null){
  clearTimeout(liveTimer);syncButtons(false);showStamp('')
  const id=++seq;$('matches').hidden=true;$('q').value='';hits=[]
  if($('drawer').open)$('drawer').close()
  $('stock').hidden=true;$('notice').textContent='正在核对 '+names.get(c)+' '+c+' 的行情与持仓风险…'
  try{
-  const x=await get(c)
+  const x=snapshot||await get(c)
   if(id!==seq)return
   if(x.error)throw Error(x.error)
   if(portable&&x.name)names.set(c,x.name)
@@ -1115,6 +1126,10 @@ async function show(c){
   if(x.groups.some(g=>g.name===saved.group))$('group').value=saved.group
   $('stock').hidden=false;$('notice').textContent=''
   syncQuote(x)
+  if(snapshot){
+    clearTimeout(liveTimer)
+    showStamp(tideSession()+' · 本机缓存 '+x.live.stamp+'（北京），已暂停自动查询。可手动获取行情。')
+  }
   recent=[c,...recent.filter(k=>k!==c)].slice(0,6)
   try{localStorage.setItem(recentKey,JSON.stringify(recent))}catch{}
   shortcuts();tab='sell';render();chart()
@@ -1295,7 +1310,21 @@ get('list').then(x=>{db=x;names=new Map(x.items);market(x);shortcuts();$('q').di
  if(requested&&Direct.codeOk(requested)&&!names.has(requested))names.set(requested,'按代码查询')
  if(portable)for(const c of [...recent,...Object.keys(book)])if(Direct.codeOk(c)&&!names.has(c))names.set(c,c)
  const initial=[requested,...recent,...Object.keys(book),'300274'].find(c=>names.has(c))||db.items[0][0]
- show(initial)
+ const rest=tideSession()
+ if(!rest)show(initial)
+ else{
+   const cached=read('tide.last-public-quote.v1',null)
+   if(cached?.c===initial&&cached.live?.stamp&&cached.independent){
+     cached.fresh=false
+     show(initial,cached)
+   }else{
+     const notice=$('notice')
+     notice.textContent=rest+' · 已暂停自动查询。可搜索股票或手动查看行情。 '
+     const btn=document.createElement('button')
+     btn.className='primary';btn.textContent='查看 '+(names.get(initial)||initial)+' 行情'
+     btn.onclick=()=>show(initial);notice.append(btn)
+   }
+ }
 }).catch(e=>{$('notice').textContent='行情目录加载失败，请刷新或检查本机服务。';console.error(e)})
 
 </script>
