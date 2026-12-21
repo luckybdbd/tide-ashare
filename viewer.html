@@ -31,7 +31,7 @@ small,.muted{font-size:13px;color:#546f80}button,input,textarea{font:inherit;bor
 #buytitle{margin:10px 0 2px;font-size:19px}#why{margin-bottom:8px}#checks{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}
 #checks .row{border-bottom:1px solid #e3ebef}#checks .hit{color:#006a69}#checks b{font-size:13px}
 #rule{margin-top:13px;padding:9px 11px;background:#f0f5f7;border-radius:7px}
-#simline{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:12px}#simline input{width:115px}#slider{width:100%;padding:0;margin:14px 0;accent-color:#007b73}#message{color:#045854;font-weight:600;margin-bottom:6px}table{width:100%;border-collapse:collapse}th,td{font-size:13px;text-align:right;padding:6px 0;border-bottom:1px solid #e5ecef}th:first-child,td:first-child{text-align:left}th{font-weight:500;color:#597485}
+#simline{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:9px;margin-top:12px}#simline input{width:115px}#slider{width:100%;padding:0;margin:14px 0;accent-color:#007b73}#message{color:#045854;font-weight:600;margin-bottom:6px}table{width:100%;border-collapse:collapse}th,td{font-size:13px;text-align:right;padding:6px 0;border-bottom:1px solid #e5ecef}th:first-child,td:first-child{text-align:left}th{font-weight:500;color:#597485}
 #smallprint{padding:14px 2px 0;font-size:12px;line-height:1.7;color:#536975}
 @media(max-width:800px){.wrap{width:96%}section{padding:12px}#ma,#ohlc{font-size:12px}.btns button{padding:4px 6px}#checks{grid-template-columns:1fr}#bar{padding:10px}}
 @media(max-width:660px){.grid{grid-template-columns:1fr}.wrap{width:94%}h1{font-size:20px}main{padding-top:9px}#titlebar{margin-bottom:8px;gap:3px 10px}#titlebar div{gap:6px}#price{font-size:20px}#pct{font-size:14px}#summary{gap:7px}#verdict{font-size:22px}#evidence{min-height:0}#levels{padding:7px 10px}#levels b{font-size:17px}#graph{min-height:185px}#bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 14px}#checks{grid-template-columns:1fr 1fr}#checks .row{font-size:13px;gap:4px}nav small{font-size:12px}.brand{font-size:16px}#blank{margin-top:6vh;padding:20px}#ohlc,#ma{font-size:12px}}
@@ -156,7 +156,7 @@ small,.muted{font-size:13px;color:#546f80}button,input,textarea{font:inherit;bor
 <div id="bar"></div>
 <div class="grid">
 <section><h2>次日收盘推演</h2><div id="simline"><label>收盘价 <input id="priceInput" type="number" min="0.01" step="0.01"></label><b id="gain"></b><button id="reset">平盘</button></div><small id="bounds" style="display:block;margin-top:8px"></small><input id="slider" type="range" step=".1" value="0" aria-label="模拟次日涨跌幅"><p id="message"></p>
-<table><thead><tr><th>均线</th><th>今日</th><th>分界价</th><th>回踩价</th><th>推演值</th></tr></thead><tbody id="values"></tbody></table>
+<table><thead><tr><th>均线</th><th>今日</th><th>明日拐头价</th><th>回踩价</th><th>推演值</th></tr></thead><tbody id="values"></tbody></table>
 </section>
 <section><h2>空仓买入判断</h2><h3 id="buytitle"></h3><p id="why"></p><div id="checks"></div><p id="rule" class="muted">买入与持有分别判断。推演只改变假设下的均线，不改变原复盘结论。</p></section>
 </div><p id="smallprint">推演按快照收盘价和板块常规涨跌幅计算，特殊交易日以交易所公布为准。这是一份分享时的行情快照，不会自动更新。盘中按当时价格假设收盘，量比按已交易时间折算，所有收盘条件须等收盘确认。按公开行情条件复盘，不含分享者持仓和个人止损线。链接内容可被转发或修改，请核对日期和行情，勿据此直接交易。</p>
@@ -424,12 +424,13 @@ function bindPrices(code,a,input,slider,reset,note,report){
 function simulate(v,band){
  const p=data.p,a=p.at(-1)
  if(!Number.isFinite(v)||v<=0||v>1e7){text('message','请输入涨跌停范围内的价格');text('gain','');text('values','');return}
- text('gain',v===band.hi?'涨停价':v===band.lo?'跌停价':pct((v/a-1)*100));el('gain').className=tone(v-a)
+ const ref=p.at(-10)
+ text('gain','较 MA10 拐头价 '+(v>ref?'↑ ':v<ref?'↓ ':'→ ')+pct((v/ref-1)*100)+(v===band.hi?' · 涨停':v===band.lo?' · 跌停':''));el('gain').className=tone(v-ref)||'muted'
  text('message','MA10 '+(v>p.at(-10)?'上行':v<p.at(-10)?'向下，触发离场条件':'走平')+' · '+(v>=mean(p,4)?'守住 MA5':'低于 MA5'))
  el('values').replaceChildren(...[5,10,20,34,55].map(n=>{
    const r=h('tr',''),cur=mean(p,n),cut=p.at(-n)
    const next=cur==null?'—':fmt(cur+(v-cut)/n)+(v>cut?' ↑':v<cut?' ↓':' →')
-   r.append(...['MA'+n,fmt(cur),fmt(cut),cur==null?'—':fmt(mean(p,n-1)),next].map((value,j)=>h('td',value,j===4?tone(v-cut):'')));return r
+   r.append(...['MA'+n,fmt(cur),fmt(cut),cur==null?'—':fmt(mean(p,n-1)),next].map((value,j)=>h('td',value,(j===2||j===4)&&cur!=null?(tone(v-cut)||'muted'):'')));return r
  }))
 }
 function show(d){
