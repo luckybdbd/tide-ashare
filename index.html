@@ -278,6 +278,49 @@ dialog::backdrop{background:#0a253766}dialog p,dialog li{font-size:13px;line-hei
  #policy,#liveQuote,.observer-link{padding:5px 4px;font-size:12px}
 }
 
+#tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border:1px solid #dbe5e9;border-radius:10px;padding:3px;background:#e6edf1;margin:9px 0}
+#tabs button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:34px;border:0;border-radius:7px}
+#tabs .selected{background:#fff;color:#005f59;box-shadow:0 1px 4px #14384316}
+#detail{margin-top:9px}
+#detail .checks{grid-row:auto}
+#detail summary{cursor:pointer;font-size:13px}
+#detail details[open] summary{margin-bottom:6px}
+#detail .check{grid-template-columns:89px minmax(0,1fr) auto}
+#warnings:not(:empty){padding:7px 3px 0}
+.buy-call{background:#eef7f5;padding:12px;border-radius:7px;color:#075e57;margin-bottom:6px}
+.buy-call h2{font-size:18px;margin-bottom:3px}
+.buy-call p,.sim-foot,.sim-key,.simhead span,.trend-pair{font-size:13px}
+.sim-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.sim-panel{padding:14px 16px}
+.sim-panel h2{font-size:16px}
+.sim-key{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 16px;margin:12px 0;color:var(--dim)}
+.sim-key b{color:var(--ink);font-weight:500}
+.sim-panel .simhead{margin:10px 0 0;color:var(--dim)}
+.sim-panel .simhead input{width:108px;font-size:16px;font-weight:600;padding:5px 8px;text-align:right}
+.sim-panel .slider,.sim-panel #sim{width:100%;accent-color:var(--teal);padding:0;margin:9px 0 2px;display:block;cursor:pointer}
+.trend-pair{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;background:#f1f5f7;border-radius:6px;padding:8px 10px;margin:12px 0 4px}
+.sim-panel td,.sim-panel th{white-space:nowrap;padding:8px 3px}
+.sim-panel td:last-child{font-weight:650;background:#f6f9fa;padding-right:7px}
+.sim-panel th:last-child{padding-right:7px}
+.sim-panel .summary{margin:10px 0 0}
+.sim-foot{text-align:center;color:var(--dim);margin-top:10px}
+@media(max-width:805px){
+ .sim-grid{grid-template-columns:minmax(0,1fr)}
+ .sim-panel{padding:11px}
+ #detail .check{grid-template-columns:1fr auto}
+ #detail .check .flag{grid-area:1 / 2}
+ #detail .check p{grid-area:2 / 1 / 3 / -1}
+ .sim-panel th,.sim-panel td{padding:7px 1px}
+ .sim-key b{width:100%;text-align:center}
+ .sim-key{margin:8px 0}
+ .sim-foot{text-align:left}
+}
+@media(max-width:370px){
+ .sim-panel table,.sim-panel .simhead span,.trend-pair{font-size:12px}
+ .sim-panel{padding:9px 7px}
+ .sim-panel td:last-child,.sim-panel th:last-child{padding-right:2px}
+}
+
 </style>
 <meta name="referrer" content="no-referrer">
 <style>
@@ -392,6 +435,9 @@ dialog::backdrop{background:#0a253766}dialog p,dialog li{font-size:13px;line-hei
       </div>
     </div>
     <div id="quoteStamp" role="status" hidden></div>
+    <div class="tabs flex" id="tabs">
+      <button data-tab="sell" class="selected">卖出决策</button><button data-tab="buy">买入决策</button><button data-tab="simulate">次日推演</button>
+    </div>
     <div id="comparison" data-focus="advice">
   <div class="compact-header"><span>点选下方卡片查看详情</span><div class="periods" aria-label="同步切换日 K 周期"></div></div>
   <div class="overview">
@@ -416,11 +462,7 @@ dialog::backdrop{background:#0a253766}dialog p,dialog li{font-size:13px;line-hei
   </div>
 </div>
 
-    <div id="levels"></div>
     <div id="warnings"></div>
-    <div class="tabs flex" id="tabs">
-      <button data-tab="sell" class="selected">卖出依据</button><button data-tab="environment">大盘与量价</button><button data-tab="simulate">明日推演</button><button data-tab="buy">买入机会</button>
-    </div>
     <div id="detail"></div>
   </div>
   <footer>独立复盘工具 · 仅提供规则信号，不自动交易。当前浏览器自动记住最近查看的 6 只股票。点击“加入持仓”或“更新持仓”后才保存成本和买入日，不跨设备同步。浏览器向腾讯请求行情，北交所日线不足时向新浪补取。实时按钮仅获取一次快照，时间按北京时间显示。除权、停牌或行情延迟可能影响判断，请核对交易日与成本口径。</footer>
@@ -627,8 +669,11 @@ function project(s,price){
   const p=s.x.p,b=price,mean5=mean(p.slice(-4).concat(b),5),gain=s.cost?ret(b,s.cost):null
   const guard=s.cost?mean5*band(gain):null
   const rows=[5,10,20,34,55].map(n=>{
-    const now=mean(p,n),cut=p.at(-n)
-    return {n,now,cut,dir:now==null||Math.abs(b-cut)<=eps?0:Math.sign(b-cut),next:now==null?null:now+(b-cut)/n,touch:now==null?null:mean(p,n-1)}
+    const now=p.length>=n&&nums(p.slice(-n))?mean(p,n):null,cut=now==null?null:p.at(-n)
+    const next=now==null?null:mean(p.slice(1-n).concat(b),n)
+    // Compare the two visible cells at their displayed precision.
+    const dir=next==null?0:Math.sign(Number(fmt(next))-Number(fmt(cut)))
+    return {n,now,cut,dir,next,touch:now==null?null:mean(p,n-1)}
   })
   const notes=[]
   if(b<s.tomorrow-eps)notes.push('MA10 下行，触发退出')
@@ -1102,7 +1147,7 @@ function syncQuote(x){
    x.indexLoading=true
    Direct.indexHistory(x.date,x.index.price).then(bars=>{if(bars)x.index.bars=bars}).catch(()=>{}).finally(()=>{
      x.indexLoading=false
-     if(quote===x){chart();if(tab==='environment')detail()}
+     if(quote===x){chart();if(tab==='simulate')detail()}
    })
  }
  syncButtons(true)
@@ -1223,19 +1268,12 @@ function render(){
  <div class="pressure">${g.name&&g.bull!=null?
    '<span>'+esc(g.name)+' · '+stageText(g.tide?.label||g.phase||g.observer?.time||'分组')+'</span><span>多占比 <b>'+fmt(g.bull)+'%</b></span><span>扩散率 <b>'+fmt(g.observer?.fresh?g.observer.spread:g.tide?.now)+(g.observer?.fresh||g.tide?.now!=null?'%':'')+'</b></span>':
    '<span>MA5 <b>'+fmt(s.m5)+'</b></span><span>MA10 <b>'+fmt(s.m10)+'</b></span><span>量比 <b>'+fmt(x.vr)+'</b></span>'}</div>
- <div class="next"><div class="flex between"><span>次日 MA10 分界价</span><button data-go="simulate">收盘推演</button></div>
+ <div class="next"><div class="flex between"><span>次日 MA10 分界价</span><button data-go="simulate">次日推演</button></div>
  <div class="flex between"><strong>${formatPrice(s.tomorrow)} 元</strong><span>${x.live?.partial?'距现价':'距今收'} ${pct(ret(s.tomorrow,s.a))}</span></div><div class="sub">${s.d10<0?'收盘高于此价才转升。':'收盘低于此价将转降。'}${s.flat?'平盘则下行。':''}</div></div>`
- const level=(k,v,n)=>'<div class="level"><small>'+k+'</small><strong>'+v+'</strong><small>'+n+'</small></div>'
- $('levels').innerHTML=level('今日 MA10',fmt(s.m10),'均线'+s.trend+' · 乖离 '+pct(ret(s.a,s.m10)))+
- level('次日 MA5 回踩',fmt(mean(s.x.p,4)),(x.live?.partial?'距现价 ':'距今收 ')+pct(ret(mean(s.x.p,4),s.a)))+
- level('浮盈保护线',s.line?formatPrice(s.line):'<button data-cost>填写成本</button>',s.line?(x.live?.partial?'现价较保护线 ':'今收较保护线 ')+pct(ret(s.a,s.line)):'按浮盈分档计算')+
- level('成本止损价',s.stop?formatPrice(s.stop):'—',s.stop?'较成本 −8%':'买入次日起核对')+
- (x.independent?level(x.live.partial?'折算量比':'成交量比',fmt(x.vr),'对比前 5 个交易日'):level('主力净流入','<span class="'+color(x.flow)+'">'+cash(x.flow)+'</span>','量比 '+fmt(x.vr)))+
- level('空仓买入判断','<button data-go="buy">'+s.buy+'</button>','查看四类买点')
  $('warnings').innerHTML=s.warnings.map(t=>'<span>'+esc(t)+'</span>').join('　')
  if(s.age===0||!s.validDate||!x.fresh)$('warnings').innerHTML='<b>'+$('warnings').innerHTML+'</b>'
  const riskCount=s.checks.filter(o=>['exit','trim','watch'].includes(o.flag)).length
- document.querySelector('[data-tab="sell"]').innerHTML='卖出依据'+(riskCount?' <span class="risk-count">'+riskCount+'</span>':'')
+ document.querySelector('[data-tab="sell"]').innerHTML='卖出决策'+(riskCount?' <span class="risk-count">'+riskCount+'</span>':'')
  comparison.verdict(s.title,fmt(s.tomorrow))
  detail()
 }
@@ -1243,26 +1281,10 @@ function chart(){
  if(!quote||!state||$('stock').hidden)return
  comparison.show(quote,quote.index?.bars,win,120,state.title,fmt(state.tomorrow),quote.indexLoading)
 }
-const metric=(k,v)=>row(k,'<span class="'+color(v)+'">'+cash(v)+'</span>')
 function flatTrend(p,index=false){
  if(!Array.isArray(p)||p.length<10||!p.slice(-10).every(n=>Number.isFinite(n)&&n>0))return '日线不足'
  const label=Direct.stage([...p,p.at(-1)])
  return stageText(index?label.replace(/\d+$/,''):label)
-}
-function environment(s,mini=false){
- const {x,ctx}=s,{g,idx}=ctx,t=g.tide,b=x.breadth
- const stockRows=row('个股趋势',stageText(x.stage))+row('个股次日平盘趋势',flatTrend(x.p))
- if(x.independent)return '<section><h2>个股量价</h2>'+row('涨跌幅',change(s.dayChange))+row(x.live.partial?'折算量比':'量比',fmt(x.vr))+stockRows+'<p class="hint">假设下个交易日收盘价与本次价格相同，重新计算 MA5 和 MA10 的方向与相对位置。</p></section>'
- return `<section><div class="flex between"><h2>${esc(g.name||'个股与市场')}</h2>${tag(stageText(t?.label||g.phase||g.observer?.time||'分组未覆盖'),t?.alert?'watch':'na')}</div>
- ${stockRows}
- ${g.bull!=null?row('分组多占比',fmt(g.bull)+'%'+(g.prev!=null?' <small>较前日 '+sign(g.bull-g.prev)+' 个百分点</small>':'')):''}
- ${g.observer?.fresh?row('分组扩散率',fmt(g.observer.spread)+'%'):''}
- ${metric('个股主力净流入',x.flow)}${g.name?metric('分组主力净流入',g.flow):''}
- ${mini?'<p class="hint">'+stageText(g.action||(g.observer?.fresh?'分组观察站 · '+g.observer.time:'当前股票没有同日分组数据，不以此否决买入或持有。'))+'</p><button class="inlineLink" data-go="environment">查看大盘与量价详情</button>':
- (g.name?metric('分组资金较前日变化',g.flowDiff)+metric('分组近五日净流入',g.flow5):'')+
- (t?row('收盘扩散率',fmt(t.now)+'%')+row('日内峰值',fmt(t.peak)+'%')+row('较峰值',sign(t.now-t.peak)+' 个百分点')+row('近 15 分钟',t.delta==null?'暂无可比快照':sign(t.delta)+' 个百分点'):'')+
- '<div class="hint">'+(g.phase?stageText(g.phase)+' · '+stageText(g.action):g.observer?'分组观察站 · '+g.observer.time:'没有同日分组数据。')+(t?' 扩散率为多头和候选合计占比，取 '+t.time+' 快照。':'')+'</div>'}
- </section>`
 }
 function priceBand(code,close){
  const [board,rate]=/^(92|4|8)/.test(code)?['北交所',30]:/^30/.test(code)?['创业板',20]:/^68[89]/.test(code)?['科创板',20]:['主板',10]
@@ -1298,56 +1320,89 @@ function bindPrices(code,a,input,slider,reset,note,report){
 }
 
 function detail(){
- const s=state,x=s.x,ctx=s.ctx,g=s.ctx.g,idx=ctx.idx,b=x.breadth
- document.querySelectorAll('[data-tab]').forEach(el=>{el.classList.toggle('selected',el.dataset.tab===tab);el.setAttribute('aria-pressed',el.dataset.tab===tab)})
- const labels={exit:'退出',trim:'减半',watch:'警戒',ok:'未触发',na:'待核验'}
+ const s=state,x=s.x,idx=x.index
+ $('comparison').hidden=tab!=='sell'
+ $('warnings').hidden=tab!=='sell'
+ document.querySelectorAll('[data-tab]').forEach(el=>{
+   const on=el.dataset.tab===tab
+   el.classList.toggle('selected',on);el.setAttribute('aria-pressed',on)
+ })
+ const trendRows=row('个股趋势',stageText(x.stage))+row('上证趋势',stageText(idx?.stage||'未同步'))+row(x.live?.partial?'折算量比':'量比',fmt(x.vr))
  if(tab==='sell'){
-  const touch=mean(s.x.p,4), min5=Math.ceil((touch-1e-9)*100)/100
-  const plan=`<section><div class="flex between"><h2>下日处理预案</h2><button data-go="simulate" class="inlineLink">模拟价格</button></div>
-    <p class="summary">${x.live?.partial?'按现价假设今日收盘。除盘中止损外，信号须待收盘确认。':s.rank===4?'今日已有退出信号。以下价位仅用于复评，不撤销今天的信号。':'先看收盘能否守住 MA5，再核对 MA10 的方向。'}</p>
-    ${row('MA5 回踩价',fmt(touch)+' 元')}
-    <p class="summary">按分计，收盘至少 ${fmt(min5)} 元才守住次日 MA5。${s.cost?'浮盈保护线随明日收益重新分档。':'失守单条短线不等于必须清仓。'}</p>
-    ${row('MA10 方向分界',formatPrice(s.tomorrow)+' 元')}
-    <p class="summary">低于此价，MA10 向下，触发离场纪律。等于此价时走平。</p>
-    ${s.cost?row('成本止损线',formatPrice(s.stop)+' 元')+'<p class="summary">盘中按最低价预警，收盘后只按收盘价与当前成本核对。</p>':''}</section>`
-  const list=[...s.checks].sort((a,b)=>['exit','trim','watch','ok','na'].indexOf(a.flag)-['exit','trim','watch','ok','na'].indexOf(b.flag))
-  $('detail').innerHTML=`<div class="duo sell-grid"><section class="checks"><div class="flex between"><h2>卖出条件核对</h2><small>${list.filter(o=>['exit','trim','watch'].includes(o.flag)).length} 项需关注 · ${list.filter(o=>o.flag==='na').length} 项待核验</small></div>
-  ${list.map(o=>'<div class="row check"><b>'+o.title+'<small>'+o.ref+'</small></b><p>'+stageText(o.text)+'</p>'+tag(labels[o.flag],o.flag)+'</div>').join('')}
-  <p class="hint">MA10 方向与股价是否在 MA10 上方相互独立。量化原策略中的部分清仓条件在综合模式中只提示减仓或观察。</p></section>
-  <div class="side">${plan}<section><h2>持仓轨迹</h2>
-  ${s.mfe!=null?row('最高浮盈',change(s.mfe))+row('最大不利偏移',change(s.mae))+row('距持仓峰值',change(s.trail)):'<p class="summary">需要成本、买入日和完整日线。自买入后的首个交易日起，逐日核对高低点。</p>'}
-  ${s.events.length?'<details open><summary>持仓期触发记录 · '+s.events.length+'</summary>'+[...s.events].sort((a,b)=>b.day.localeCompare(a.day)).slice(0,8).map(e=>row('<small>'+e.day+'</small>',stageText(e.msg))).join('')+(s.events.length>8?'<small>仅展示最近 8 条。</small>':'')+'</details>':''}</section></div><div class="side">${environment(s,true)}
-  <section><h2>买入判断 · ${s.buy}</h2><p class="summary">${s.buyWhy}</p><button data-go="buy" class="inlineLink">查看买点与不买理由</button></section></div></div>`
- }else if(tab==='environment'){
-  $('detail').innerHTML=`<div class="duo">${environment(s)}<section><h2>上证与市场广度</h2>
-  ${idx?row('上证指数',fmt(idx.price)+'　'+change(idx.pct))+row('指数趋势',stageText(idx.stage))+row('指数次日平盘趋势',flatTrend(idx.bars?.p,true))+row('上证 MA5',fmt(idx.ma5)):'指数快照未同步'}
-  ${b?row('上涨 / 下跌',b[0]+' / '+b[1])+row('上涨占比',fmt(b[0]/b[2]*100)+'%'):''}
-  <p class="hint">${ctx.weakIndex?stageText('上证处于多转空且收盘低于 MA5。')+(g.ai?'判定组属于 AI 硬件，原量化规则提示强平。':'该条件只作为市场风险提醒。'):'大盘信息仅用于评估持仓环境。'}${ctx.weakBreadth?' 下跌家数多于上涨家数。':''}</p>
-  <p class="summary">${x.independent?'指数用于辅助判断，市场广度未接入。':'分组退潮、市场走弱或资金流出均不单独触发综合清仓。换组会重新核对该组持仓期风险。'}</p></section></div>`
+  const labels={exit:'退出',trim:'减半',watch:'警戒',ok:'未触发',na:'待核验'}
+  const list=[...s.checks].sort((a,b)=>Object.keys(labels).indexOf(a.flag)-Object.keys(labels).indexOf(b.flag))
+  const focus=list.filter(o=>!['ok','na'].includes(o.flag)||['MA10 趋势','成本止损','分组拥挤','量价'].includes(o.title))
+  const more=list.filter(o=>!focus.includes(o))
+  const item=o=>'<div class="row check"><b>'+o.title+'</b><p>'+stageText(o.text)+'</p>'+tag(labels[o.flag],o.flag)+'</div>'
+  $('detail').innerHTML=`<div class="duo"><section class="checks"><div class="flex between"><h2>卖出条件</h2><small>${list.filter(o=>o.flag==='na').length} 项待核验</small></div>
+   ${focus.map(item).join('')}
+   ${more.length?'<details><summary>其余 '+more.length+' 项条件</summary>'+more.map(item).join('')+'</details>':''}</section>
+   <section><h2>关键价位</h2>
+   ${row('次日 MA10 拐头价',fmt(s.tomorrow))}${row('次日 MA5 回踩价',fmt(mean(x.p,4)))}
+   ${row('浮盈保护线',s.line?fmt(s.line):'<button data-cost class="inlineLink">填写成本</button>')}${row('成本止损价（−8%）',fmt(s.stop))}
+   <details><summary>持仓轨迹${s.events.length?' · '+s.events.length+' 条记录':''}</summary>
+   ${s.mfe!=null?row('最高浮盈',change(s.mfe))+row('最大不利偏移',change(s.mae))+row('距持仓峰值',change(s.trail)):'<p class="summary">需要成本、买入日和完整日线。</p>'}
+   ${[...s.events].reverse().map(e=>row(e.day,stageText(e.msg))).join('')}</details></section></div>`
  }else if(tab==='buy'){
-  $('detail').innerHTML=`<div class="duo"><section><h2>${s.buy}</h2><p class="summary">${s.buyWhy}</p>
-   ${s.shapes.map(([k,v,t])=>'<div class="row"><div><b>'+k+'</b><p>'+esc(t)+'</p></div>'+tag(v===null?'待核验':v?'命中':'未命中',v?'ok':'na')+'</div>').join('')}
-   <div class="hint">四条路径分别判断，不用 5破10 的入选结果筛掉其他机会。持仓成本不会改变空仓买入结论。</div></section>
-   <section><h2>5破10 形态细项</h2>${x.tests.map(([k,z])=>row(stageText(k),tag(z==null?'待核验':z?'通过':'未过',z?'ok':'na'))).join('')}<p class="hint">这里只核对形态和量价。原策略的排名、组内额度和仓位分配另行执行。</p></section></div>`
+  $('detail').innerHTML=`<div class="duo"><section><div class="buy-call"><h2>${s.buy}</h2><p>${esc(s.buyWhy)}</p></div>
+   ${s.shapes.map(([k,v,t])=>'<div class="row"><div><b>'+esc(k)+'</b><p>'+esc(t)+'</p></div>'+tag(v===null?'待核验':v?'命中':'未命中',v?'ok':'na')+'</div>').join('')}</section>
+   <section><h2>趋势与量价</h2>${trendRows}${row('涨跌幅',change(s.dayChange))}${row('MA5 / MA10',fmt(s.m5)+' / '+fmt(s.m10))}
+   <details><summary>5破10 形态细项</summary>${x.tests.map(([k,z])=>row(stageText(k),tag(z==null?'待核验':z?'通过':'未过',z?'ok':'na'))).join('')}</details></section></div>`
  }else{
-  $('detail').innerHTML=`<div class="duo"><section><div class="flex between simhead"><h2>下个交易日收盘假设</h2><button id="flat" class="plain">恢复平盘</button></div>
-   <div class="flex between simhead"><label>收盘价<input id="simprice" type="number" step="0.01" min="0.01" style="width:120px" value="${fmt(s.a)}"></label><b id="simchange"></b></div>
-   <small style="display:block;margin-top:8px" id="bounds"></small><input aria-label="假设涨跌幅" type="range" id="sim" step=".1" value="0">
-   <table><thead><tr><th>均线</th><th>今日</th><th>明日拐头价</th><th>回踩价</th><th>推演值</th></tr></thead><tbody id="simrows"></tbody></table>
-   <div class="hint">假设收盘价高于各自的拐头价为红色 ↑，低于为绿色 ↓，相等为灰色 →。回踩价是明日收盘与该均线相等的价位。显示值四舍五入，计算使用原始精度。</div></section>
-   <section><h2>假设下的卖出条件</h2><div id="scenario"></div><p class="hint">按今日收盘价和板块常规涨跌幅估算，特殊交易日及除权除息以交易所公布为准。未模拟盘中路径或实际成交。${x.live?.partial?'当前以快照现价作为今日假设收盘价。':''}</p></section></div>`
-  function simulate(v,band){
-    if(!(v>0&&isFinite(v))){$('scenario').textContent='请输入涨跌停范围内的价格';$('simrows').innerHTML='';$('simchange').textContent='';return}
-    let o=project(s,v)
-    $('simrows').innerHTML=o.rows.map(r=>'<tr><td>MA'+r.n+'</td><td>'+fmt(r.now)+'</td><td class="'+color(r.dir)+'">'+formatPrice(r.cut)+'</td><td>'+fmt(r.touch)+'</td><td class="'+color(r.dir)+'">'+fmt(r.next)+(r.next==null?'':r.dir>0?' ↑':r.dir<0?' ↓':' →')+'</td></tr>').join('')
-    const dir=o.rows[1].dir
-    $('simchange').className=color(dir)
-    $('simchange').textContent='较 MA10 拐头价 '+(dir>0?'↑ ':dir<0?'↓ ':'→ ')+pct(ret(v,s.tomorrow))+(v===band.hi?' · 涨停':v===band.lo?' · 跌停':'')
-    $('scenario').innerHTML=o.notes.map(t=>'<p class="summary"><b>'+t+'</b></p>').join('')+row('MA10 方向分界',formatPrice(s.tomorrow))+(s.cost?row('预计浮盈亏',change(o.gain))+row('重算保护线',formatPrice(o.guard)):'<p class="summary">填入成本，可同步推演浮盈保护线。</p>')
-  }
-  bindPrices(x.c,s.a,$('simprice'),$('sim'),$('flat'),$('bounds'),simulate)
+  if($('simprice')&&$('simprice').snapshot===x&&$('simprice').indexBars===idx?.bars&&$('simprice').cost===s.cost)return
+  const panel=(id,title)=>`<section class="sim-panel"><div class="flex between"><h2>${title}</h2><button class="inlineLink" id="${id}flat">恢复平盘</button></div>
+   <div class="flex between simhead"><label>假设收盘${id?'点位':'价'}<input id="${id}simprice" type="number" inputmode="decimal" min="0.01" step="0.01"></label><span id="${id}move"></span></div>
+   <input class="slider" aria-label="${title}假设涨跌幅" type="range" id="${id}sim" step=".1" value="0"><small id="${id}bounds"></small>
+   <div class="trend-pair" id="${id}trends"></div>
+   <table><thead><tr><th>均线</th><th>回踩价</th><th>明日拐头价</th><th>推演值</th></tr></thead><tbody id="${id}simrows"></tbody></table>
+   <p class="summary" id="${id}scenario"></p></section>`
+  const bars=idx?.bars?.p,ready=bars?.length>=10&&bars.slice(-10).every(v=>v>0&&Number.isFinite(v))
+  const old=$('simprice'),keep=old?.snapshot===x
+  const previous=keep?[old.valueAsNumber,$('ixsimprice')?.valueAsNumber]:[]
+  $('detail').innerHTML=`<div class="sim-key"><b>推演值与同一行明日拐头价比较</b><span class="up">↑ 高于</span><span class="muted">→ 相等</span><span class="dn">↓ 低于</span></div>
+   <div class="sim-grid">${panel('',esc(x.name)+' · '+x.c)}${ready?panel('ix','上证指数 · 000001'):'<section><h2>上证指数</h2><p class="hint">'+(x.indexLoading?'正在读取上证日线…':'缺少同步的上证日线，暂无法推演。')+'</p></section>'}</div>
+   <p class="sim-foot">箭头按表中两位小数比较。均线方向由假设收盘价与拐头价决定。${x.live?.partial?'盘中以快照现价作为今日收盘假设。':''}个股范围按板块常规涨跌幅估算。</p>`
+  Object.assign($('simprice'),{snapshot:x,indexBars:idx?.bars,cost:s.cost})
+  bindScenario('',s,x.p,previous[0])
+  if(ready)bindScenario('ix',s,bars,previous[1])
  }
 }
+function bindScenario(id,s,p,prior){
+ const el=k=>$(id+k),market=!!id,a=p.at(-1),input=el('simprice'),slider=el('sim')
+ const model=market?{x:{p},tomorrow:p.at(-10)}:s
+ function simulate(v){
+   if(!(v>0&&Number.isFinite(v))){
+    for(const k of ['move','simrows','trends'])el(k).textContent=''
+    el('scenario').textContent='请输入有效的收盘数值';return
+   }
+   const o=project(model,v)
+   el('move').textContent='较基准 '+pct(ret(v,a))
+   const trend=Direct.stage([...p,v])
+   el('trends').innerHTML='<span>次日平盘 '+flatTrend(p,market)+'</span><b>假设趋势 '+stageText(market?trend.replace(/\d+$/,''):trend)+'</b>'
+   el('simrows').innerHTML=o.rows.map(r=>'<tr><td>MA'+r.n+'</td><td>'+fmt(r.touch)+'</td><td>'+fmt(r.cut)+'</td><td class="'+color(r.dir)+'">'+fmt(r.next)+(r.next==null?'':r.dir>0?' ↑':r.dir<0?' ↓':' →')+'</td></tr>').join('')
+   el('scenario').textContent=(market?o.notes[0].split('，')[0]:o.notes.join(' · ')+(s.cost?' · 预计浮盈亏 '+pct(o.gain):''))
+ }
+ if(!market)bindPrices(s.x.c,a,input,slider,el('flat'),el('bounds'),simulate)
+ else{
+   function update(v,write=true){
+    if(!Number.isFinite(v)||v<.01){simulate(null);return}
+    v=+v.toFixed(2)
+    if(write)input.value=fmt(v)
+    const delta=ret(v,a),span=Math.max(5,Math.ceil(Math.abs(delta)-1e-8))
+    slider.min=-span;slider.max=span;slider.value=delta
+    simulate(v)
+   }
+   el('bounds').textContent='基准 '+fmt(a)+' 点 · 可直接输入点位'
+   slider.oninput=()=>update(a*(1+Number(slider.value)/100))
+   input.oninput=()=>update(input.valueAsNumber,false)
+   input.onblur=()=>update(input.valueAsNumber>=.01?input.valueAsNumber:a)
+   input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();input.onblur()}}
+   el('flat').onclick=()=>update(a)
+   update(a)
+ }
+ if(prior>0){input.value=fmt(prior);input.oninput()}
+}
+
 async function openBook(){
  const id=++bookSeq,entries=Object.entries(book)
  if(!$('drawer').open)$('drawer').showModal()
@@ -1378,7 +1433,7 @@ document.onclick=e=>{
  const d=el.dataset
  if(d.code)show(d.code)
 
- if(d.tab||d.go){tab=d.tab||d.go;detail();if(d.go)$('tabs').scrollIntoView({behavior:'smooth'})}
+ if(d.tab||d.go){tab=d.tab||d.go;detail();if(tab==='sell')chart();if(d.go)$('tabs').scrollIntoView({behavior:'smooth'})}
  if('cost'in d)$('cost').focus()
  if(d.delete){if(el.textContent==='移除'){el.textContent='确认移除';return}delete book[d.delete];saveLocal();shortcuts();openBook();if(quote)render()}
  if(el.classList.contains('close'))el.closest('dialog').close()

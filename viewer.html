@@ -424,13 +424,14 @@ function bindPrices(code,a,input,slider,reset,note,report){
 function simulate(v,band){
  const p=data.p,a=p.at(-1)
  if(!Number.isFinite(v)||v<=0||v>1e7){text('message','请输入涨跌停范围内的价格');text('gain','');text('values','');return}
- const ref=p.at(-10)
- text('gain','较 MA10 拐头价 '+(v>ref?'↑ ':v<ref?'↓ ':'→ ')+pct((v/ref-1)*100)+(v===band.hi?' · 涨停':v===band.lo?' · 跌停':''));el('gain').className=tone(v-ref)||'muted'
+ text('gain','假设涨跌幅 '+pct((v/a-1)*100));el('gain').className='muted'
  text('message','MA10 '+(v>p.at(-10)?'上行':v<p.at(-10)?'向下，触发离场条件':'走平')+' · '+(v>=mean(p,4)?'守住 MA5':'低于 MA5'))
  el('values').replaceChildren(...[5,10,20,34,55].map(n=>{
    const r=h('tr',''),cur=mean(p,n),cut=p.at(-n)
-   const next=cur==null?'—':fmt(cur+(v-cut)/n)+(v>cut?' ↑':v<cut?' ↓':' →')
-   r.append(...['MA'+n,fmt(cur),fmt(cut),cur==null?'—':fmt(mean(p,n-1)),next].map((value,j)=>h('td',value,(j===2||j===4)&&cur!=null?(tone(v-cut)||'muted'):'')));return r
+   const value=cur==null?null:mean(p.slice(1-n).concat(v),n)
+   const diff=value==null?0:Number(fmt(value))-Number(fmt(cut))
+   const next=value==null?'—':fmt(value)+(diff>0?' ↑':diff<0?' ↓':' →')
+   r.append(...['MA'+n,fmt(cur),fmt(cut),cur==null?'—':fmt(mean(p,n-1)),next].map((value,j)=>h('td',value,j===4?(tone(diff)||'muted'):'')));return r
  }))
 }
 function show(d){
