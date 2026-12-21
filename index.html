@@ -252,7 +252,7 @@ dialog::backdrop{background:#0a253766}dialog p,dialog li{font-size:13px;line-hei
 }
 .observer-link{text-decoration:none;white-space:nowrap;border-radius:7px;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid #abd6cf;color:#00635c;background:#e4f5f0;font-size:13px}
 .observer-link:hover{background:#ccefe6}
-.tools{gap:7px}
+.tools{gap:7px;flex-wrap:wrap}
 #liveQuote{font-size:13px;padding:5px 10px}
 #quoteStamp{background:#e0f2ef;color:#0e544d;border-radius:7px;display:flex;align-items:center;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;padding:7px 12px;margin-bottom:8px;font-size:13px}
 #quoteStamp.problem{background:#fff1d9;color:#854500}
@@ -445,7 +445,7 @@ dialog::backdrop{background:#0a253766}dialog p,dialog li{font-size:13px;line-hei
 </nav></header>
 <div class="tape"><div class="wrap flex" id="market">正在准备沪深北股票目录…</div></div>
 <main class="wrap">
-  <div class="flex between" id="shortline"><div id="short" class="flex"></div><div class="flex tools"><button id="policy" class="plain">综合判断规则</button><button id="liveQuote" class="primary" disabled>获取实时行情</button><a class="observer-link" href="https://luckybdbd.github.io/a-share-observer/" target="_blank" rel="noopener noreferrer" aria-label="打开 a-share-observer 分组观察站">分组观察站 ↗</a></div></div>
+  <div class="flex between" id="shortline"><div id="short" class="flex"></div><div class="flex tools"><button id="policy" class="plain">综合判断规则</button><button id="liveQuote" class="primary" disabled>获取实时行情</button><a class="observer-link" href="https://luckybdbd.github.io/a-share-observer/" target="_blank" rel="noopener noreferrer" aria-label="打开侦察 A股爆破实验室">买卖决策 ↗</a><a class="observer-link" href="https://luckybdbd.github.io/ma-cycle3-backtest/" target="_blank" rel="noopener noreferrer" title="打开5破10推演量化策略">5破10量化 ↗</a></div></div>
   <div id="notice" role="status"></div>
   <div id="stock" hidden>
     <div class="stockbar">
