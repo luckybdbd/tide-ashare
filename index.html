@@ -257,7 +257,6 @@ dialog::backdrop{background:#0a253766}dialog p,dialog li{font-size:13px;line-hei
 #quoteStamp{background:#e0f2ef;color:#0e544d;border-radius:7px;display:flex;align-items:center;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;padding:7px 12px;margin-bottom:8px;font-size:13px}
 #quoteStamp.problem{background:#fff1d9;color:#854500}
 #quoteStamp button{font-size:13px;padding:2px 8px;background:#fff9}
-#quoteStamp .stamp-note{flex-basis:100%}
 @media(max-width:574px){
  #shortline{flex-wrap:wrap;gap:2px}
  #short{width:100%}
@@ -594,7 +593,8 @@ function study(x,opt={}){
   if(!full)warnings.push('只有收盘价，日内止损、振幅与高低点信号未完整核对。')
   if(!cost||age==null)warnings.push('未填'+[!cost?'成本':'',age==null?'买入日':''].filter(Boolean).join('和')+'，部分止损和止盈条件待核对。')
   if(age===0)warnings.push('按收盘买入处理，当日只提示风险，次日起核对持仓路径。')
-  if(!x.fresh)warnings.push(x.live?.partial?'快照已过期，请重新获取实时行情。':'数据未覆盖最近应有的收盘日，仅供历史复盘。节假日按保守口径处理。')
+  if(x.bj)warnings.push('北交所日线未复权，请核对除权。')
+ if(!x.fresh)warnings.push(x.live?.partial?'快照已过期，请重新获取实时行情。':'数据未覆盖最近应有的收盘日，仅供历史复盘。节假日按保守口径处理。')
   const earlier=events.filter(e=>e.day!==x.date).sort((a,b)=>b.day.localeCompare(a.day))
   if(earlier.length)warnings.push('持仓期有历史触发记录，请核对实际操作，系统未假定已成交。')
   let rank=0
@@ -1146,12 +1146,8 @@ function syncQuote(x){
  syncButtons(true)
  clearTimeout(liveTimer)
  const l=x.live
- showStamp(l?l.feed+' · '+l.stamp+'（北京） · '+l.kind:'')
+ showStamp('')
  if(l){
-   const note=document.createElement('span');note.className='stamp-note'
-   note.textContent=(l.partial?'按快照现价试算，量比按已交易时间折算。盘中止损按最低价核对，其他信号待收盘确认。':'使用该交易日收盘行情，时间为行情源更新时间。')+(x.index?' 上证快照 '+l.indexTime+'。':' 指数未同步，不参与判断。')+(l.partial||!x.breadth?' 未同步的板块和资金数据不参与判断。':'')
-   if(x.independent)note.textContent=(l.partial?'按现价试算，量比按已交易时间折算。止损核对日内最低价，其余信号待收盘确认。':'')+(x.index?'上证 '+l.indexTime+'。':'上证未同步。')+' 分组数据来自分组观察站，市场广度与资金流未接入。'+(x.bj?' 北交所日线未复权，请核对除权。':'')
-   $('quoteStamp').append(note)
    if(l.partial){
      const instant=Date.parse(l.stamp.replace(' ','T')+'+08:00')
      const at=t=>Date.parse(x.date+'T'+t+':00+08:00')
