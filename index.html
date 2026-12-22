@@ -343,10 +343,9 @@ dialog::backdrop{background:#0a253766}dialog p,dialog li{font-size:13px;line-hei
 <meta name="referrer" content="no-referrer">
 <style>
 #comparison{font-variant-numeric:tabular-nums}
-#comparison .topgrid,#comparison .overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-#comparison .overview,#comparison .compact-header{display:none}
+#comparison .topgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
 #comparison .candle-card{display:flex;min-width:0;flex-direction:column;gap:4px;padding:10px 13px 8px;border-radius:10px;background:#101b29;border:1px solid #23394b;color:#f3f8fb;container-type:inline-size}
-.candle-title,.candle-ma,.candle-ohlc,.candle-foot,#indexPrice,.periods,.mini-price{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.candle-title,.candle-ma,.candle-ohlc,.candle-foot,#indexPrice,.periods{display:flex;align-items:center;justify-content:space-between;gap:4px}
 .candle-title{min-height:28px;margin-bottom:2px}
 .candle-title h2{font-size:15px;white-space:nowrap}
 .periods{gap:1px;background:#1d2d3d;border-radius:6px;padding:2px}
@@ -362,7 +361,7 @@ dialog::backdrop{background:#0a253766}dialog p,dialog li{font-size:13px;line-hei
 .candle-src{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .candle-date{white-space:nowrap}
 .candle-plot{flex:1;position:relative;min-height:clamp(160px,21vh,228px);touch-action:pan-y;cursor:crosshair;margin-top:3px;color:#b7c7d6;display:grid;place-items:center}
-.candle-plot svg,.spark svg{display:block;inset:0;width:100%;height:100%;position:absolute;overflow:visible}
+.candle-plot svg{display:block;inset:0;width:100%;height:100%;position:absolute;overflow:visible}
 .candle-plot text{font:12px Arial,sans-serif;fill:#b3c4d6}
 .candle-plot:focus-visible{outline:1px solid #6991ad;outline-offset:3px}
 #comparison #decision .verdict>.flex,#comparison #summary>.flex,#comparison #decision .next .flex{flex-wrap:wrap;gap:3px 5px}
@@ -401,34 +400,17 @@ dialog::backdrop{background:#0a253766}dialog p,dialog li{font-size:13px;line-hei
  #comparison #summary #levels small{font-size:12px}
  #comparison #summary #levels b{font-size:15px}
 }
-@media(max-width:639px){
- #comparison .compact-header{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:6px 0;color:#526877;font-size:12px}
- #comparison .compact-header .periods{background:#e1e9ee}
- #comparison .compact-header .periods button{font-size:12px;padding:4px 8px;color:#435a67}
- #comparison .compact-header .periods button.active{background:#fff;color:#00665d;box-shadow:0 1px 4px #19374519}
- #comparison .overview{display:grid;gap:5px;margin-bottom:6px}
- #comparison .topgrid{display:block}
- #comparison:not([data-focus="advice"]) :is(#decision,#summary),#comparison:not([data-focus="stock"]) #chartbox,#comparison:not([data-focus="index"]) #indexChartbox,#comparison #windows{display:none}
- #comparison .mini-pick{display:flex;align-items:stretch;justify-content:space-between;flex-direction:column;text-align:left;color:#f1f7fb;background:#101b29;gap:5px;min-width:0;margin:0;border:0;border-radius:9px;padding:9px 7px 8px;line-height:1.3;white-space:normal}
- #comparison #adviceMini{background:linear-gradient(115deg,#174152,#102837)}
- #comparison .mini-pick[aria-expanded="true"]{box-shadow:inset 0 0 0 2px #22bea5}
- #comparison .mini-title{display:block;font-size:clamp(11px,3.15vw,14px);font-weight:600;white-space:nowrap}
- #comparison .mini-price{line-height:1.2;gap:1px;white-space:nowrap;font-size:clamp(10px,2.8vw,13px)}
- #comparison .mini-price b{font-size:clamp(11px,3.2vw,15px)}
- #comparison .spark{position:relative;display:grid;place-items:center;height:clamp(57px,16vw,82px);font-size:12px;color:#c5d6e2;pointer-events:none}
- #miniVerdict{color:#a1efcf;font-size:clamp(14px,4.2vw,20px);line-height:1.22}
- #comparison .mini-support{color:#b7c7d6;border-top:1px solid #ffffff2b;padding-top:4px;font-size:clamp(10px,2.8vw,12px);white-space:nowrap}
- #miniTurn{font-size:14px}
- #comparison .candle-plot{min-height:195px}
- #comparison .candle-title{min-height:21px}
+@media(max-width:805px), (pointer:coarse) and (max-width:949px){
+ #comparison .topgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ #comparison .topgrid>section{box-sizing:border-box;width:100%;min-width:0;grid-column:1}
+ #comparison .candle-card{padding:10px 12px}
+ #comparison .candle-plot{min-height:clamp(190px,54vw,275px)}
+ #comparison .candle-title{min-height:24px}
+ #comparison .periods button{min-height:30px;padding:4px 9px}
 }
-@media(max-width:370px){
- #comparison .overview{gap:3px}
- #comparison .mini-pick{padding-inline:5px}
- #comparison .mini-title{font-size:11px}
- #comparison .mini-price{align-items:flex-start;flex-direction:column}
+@media(max-width:360px){
+ #comparison .periods button{padding:4px 6px}
 }
-
 </style></head>
 <body>
 <header><nav class="wrap">
@@ -453,13 +435,7 @@ dialog::backdrop{background:#0a253766}dialog p,dialog li{font-size:13px;line-hei
       </div>
     </div>
     <div id="quoteStamp" role="status" hidden></div>
-    <div id="comparison" data-focus="advice">
-  <div class="compact-header"><span>点选下方卡片查看详情</span><div class="periods" aria-label="同步切换日 K 周期"></div></div>
-  <div class="overview">
-    <button class="mini-pick" id="adviceMini" data-panel="advice" aria-controls="decision"><span class="mini-title">卖出与持有建议</span><strong id="miniVerdict"></strong><span class="mini-support">次日 MA10 分界</span><b id="miniTurn"></b></button>
-    <button class="mini-pick" id="stockMini" data-panel="stock" aria-controls="chartbox"><span class="mini-title">日 K 与均线</span><span class="mini-price"></span><span class="spark"></span></button>
-    <button class="mini-pick" id="indexMini" data-panel="index" aria-controls="indexChartbox"><span class="mini-title">上证指数</span><span class="mini-price"></span><span class="spark"></span></button>
-  </div>
+    <div id="comparison">
   <div class="topgrid">
     <section id="decision" aria-live="polite"></section>
     <section id="chartbox" class="candle-card">
@@ -937,33 +913,22 @@ const Direct=(()=>{
 'use strict'
 // A single trading-day cursor drives both panels. A suspension never shifts the other chart.
 function makeComparison(changePeriod){
- const by=id=>document.getElementById(id),root=by('comparison'),mobile=matchMedia('(max-width:639px)')
+ const by=id=>document.getElementById(id),root=by('comparison')
  const fmt=n=>Number.isFinite(n)?n.toFixed(2):'—'
  const ink=['#ffffff','#ff92d5','#ffdf45'],ns=[5,10,20]
  const nodes=['chartbox','indexChartbox'].map((id,i)=>{
-   const card=by(id),mini=by(i?'indexMini':'stockMini')
-   return {card,mini,box:card.querySelector('.candle-plot'),ma:card.querySelector('.candle-ma'),ohlc:card.querySelector('.candle-ohlc'),
-     date:card.querySelector('.candle-date'),src:card.querySelector('.candle-src'),spark:mini.querySelector('.spark'),name:i?'上证指数':'个股',i}
+   const card=by(id)
+   return {card,box:card.querySelector('.candle-plot'),ma:card.querySelector('.candle-ma'),ohlc:card.querySelector('.candle-ohlc'),
+     date:card.querySelector('.candle-date'),src:card.querySelector('.candle-src'),name:i?'上证指数':'个股',i}
  })
- const controls=root.querySelectorAll('.periods'),pickers=root.querySelectorAll('.mini-pick')
- let stock,index,period=20,loading=false,active='advice',frames=[],raf
- function verdict(title,turn){
-   by('miniVerdict').textContent=title
-   by('miniTurn').textContent=turn
- }
- function option(panel){
-   active=panel;root.dataset.focus=panel
-   pickers.forEach(b=>b.setAttribute('aria-expanded',String(panel===b.dataset.panel)))
-   draw()
- }
- for(const b of pickers)b.onclick=()=>option(b.dataset.panel===active?'none':b.dataset.panel)
+ const controls=root.querySelectorAll('.periods')
+ let stock,index,period=20,loading=false,frames=[],raf
  for(const el of controls)el.onclick=e=>{
    const b=e.target.closest('button[data-window]')
    if(b)changePeriod(Number(b.dataset.window))
  }
- function show(x,idx,days,limit,title,threshold,busy=false){
+ function show(x,idx,days,limit,busy=false){
    stock=x;index=idx;period=days;loading=busy
-   verdict(title,threshold)
    const choices=[...new Set([20,60,120].map(k=>Math.min(limit,k)))]
    for(const el of controls){
      if(el.dataset.options!==choices.join()){
@@ -975,7 +940,7 @@ function makeComparison(changePeriod){
        b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))
      }
    }
-   option(active)
+   draw()
  }
  function prepare(data){
    const {p,dates,open=[],high=[],low=[]}=data,n=Math.min(period,p.length),start=p.length-n
@@ -1048,22 +1013,19 @@ function makeComparison(changePeriod){
    if(!stock||!root.clientWidth)return
    frames=[]
    for(const dom of nodes){
-     const data=dom.i?index:stock,{box,ma,ohlc,src,date,mini,spark}=dom
-     const metric=mini.querySelector('.mini-price')
+     const data=dom.i?index:stock,{box,ma,ohlc,src,date}=dom
      if(!data?.p?.length){
        const missing=loading?'正在读取指数日线…':'暂无同步的上证日线'
-       for(const n of [ma,ohlc,src,date,metric,by('indexPrice')])n.replaceChildren()
-       box.textContent=missing;spark.textContent=loading?'读取中…':'未同步'
+       for(const n of [ma,ohlc,src,date,by('indexPrice')])n.replaceChildren()
+       box.textContent=missing
        box.onpointermove=box.onpointerdown=box.onpointerleave=box.onkeydown=box.onblur=null
        continue
      }
      const info=prepare(data),a=data.p.at(-1),change=100*(a/data.p.at(-2)-1)
      const label='<b>'+fmt(a)+'</b><span>'+(change>0?'+':'')+fmt(change)+'%</span>'
      const color=change>0?'#ff757d':change<0?'#30db9d':'#dae5ed'
-     metric.innerHTML=label;metric.style.color=color
      if(dom.i){by('indexPrice').innerHTML=label;by('indexPrice').style.color=color}
      src.textContent=info.missing?'缺 '+info.missing+' 根 K 线':data.source||'行情快照'
-     if(mobile.matches)drawPlot(dom,spark,info,true)
      drawPlot(dom,box,info,false)
    }
  }
@@ -1073,7 +1035,7 @@ function makeComparison(changePeriod){
    watcher.observe(root)
    nodes.forEach(n=>watcher.observe(n.box))
  }else window.addEventListener('resize',schedule)
- return {show,verdict}
+ return {show}
 }
 
 </script>
@@ -1321,12 +1283,11 @@ function render(){
  <div class="flex between"><strong>${formatPrice(s.tomorrow)} 元</strong><span>${x.live?.partial?'距现价':'距今收'} ${pct(ret(s.tomorrow,s.a))}</span></div><div class="sub">${s.d10<0?'收盘高于此价才转升。':'收盘低于此价将转降。'}${s.flat?'平盘则下行。':''}</div></div>`
  $('warnings').innerHTML=s.warnings.map(t=>'<span>'+esc(t)+'</span>').join('　')
  if(s.age===0||!s.validDate||!x.fresh)$('warnings').innerHTML='<b>'+$('warnings').innerHTML+'</b>'
- comparison.verdict(s.title,fmt(s.tomorrow))
  detail()
 }
 function chart(){
  if(!quote||!state||$('stock').hidden)return
- comparison.show(quote,quote.index?.bars,win,120,state.title,fmt(state.tomorrow),quote.indexLoading)
+ comparison.show(quote,quote.index?.bars,win,120,quote.indexLoading)
 }
 function flatTrend(p,index=false){
  if(!Array.isArray(p)||p.length<10||!p.slice(-10).every(n=>Number.isFinite(n)&&n>0))return '日线不足'
