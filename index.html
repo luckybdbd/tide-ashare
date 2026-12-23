@@ -665,8 +665,9 @@ function project(s,price){
   const rows=[5,10,20,34,55].map(n=>{
     const now=p.length>=n&&nums(p.slice(-n))?mean(p,n):null,cut=now==null?null:p.at(-n)
     const next=now==null?null:mean(p.slice(1-n).concat(b),n)
-    // Compare the two visible cells at their displayed precision.
-    const dir=next==null?0:Math.sign(Number(fmt(next))-Number(fmt(cut)))
+    // 明日拐头价是收盘价阈值：假设收盘价高于它，次日均线才向上；低于它则向下。
+    // 与页面显示精度保持一致，避免四舍五入后数字相等却仍显示涨跌箭头。
+    const dir=next==null?0:Math.sign(Number(fmt(b))-Number(fmt(cut)))
     return {n,now,cut,dir,next,touch:now==null?null:mean(p,n-1)}
   })
   const notes=[]
@@ -1359,13 +1360,13 @@ function detail(){
    <div class="flex between simhead"><label>假设收盘${id?'点位':'价'}<input id="${id}simprice" type="number" inputmode="decimal" min="0.01" step="0.01"></label><span id="${id}move"></span></div>
    <input class="slider" aria-label="${title}假设涨跌幅" type="range" id="${id}sim" step=".1" value="0"><small id="${id}bounds"></small>
    <div class="trend-pair" id="${id}trends"></div>
-   <table><thead><tr><th>均线</th><th>回踩价</th><th>明日拐头价</th><th>推演值</th></tr></thead><tbody id="${id}simrows"></tbody></table>
+   <table><thead><tr><th>均线</th><th>今日</th><th>回踩价</th><th>明日拐头价</th><th>推演值</th></tr></thead><tbody id="${id}simrows"></tbody></table>
    <p class="summary" id="${id}scenario"></p></section>`
   const bars=idx?.bars?.p,ready=bars?.length>=10&&bars.slice(-10).every(v=>v>0&&Number.isFinite(v))
   const old=$('simprice'),keep=old?.snapshot===x
   const previous=keep?[old.valueAsNumber,$('ixsimprice')?.valueAsNumber]:[]
   $('projections').innerHTML=`${panel('','个股次日推演 · '+esc(x.name))}${ready?panel('ix','大盘次日推演 · 上证指数'):'<section><h2>大盘次日推演 · 上证指数</h2><p class="hint">'+(x.indexLoading?'正在读取上证日线…':'缺少同步的上证日线，暂无法推演。')+'</p></section>'}
-   <div class="sim-key"><span>推演值与同一行明日拐头价比较</span><b class="up">↑ 高于</b><b class="muted">→ 相等</b><b class="dn">↓ 低于</b><span>${x.live?.partial?'以快照现价作为今日收盘假设。':''}个股范围按板块常规涨跌幅估算。</span></div>`
+   <div class="sim-key"><span>均线方向：假设收盘价对比同一行明日拐头价</span><b class="up">↑ 高于：均线向上</b><b class="muted">→ 相等：走平</b><b class="dn">↓ 低于：均线向下</b><span>${x.live?.partial?'以快照现价作为今日收盘假设。':''}个股范围按板块常规涨跌幅估算。</span></div>`
   Object.assign($('simprice'),{snapshot:x,indexBars:idx?.bars,cost:s.cost})
   bindScenario('',s,x.p,previous[0])
   if(ready)bindScenario('ix',s,bars,previous[1])
@@ -1383,7 +1384,7 @@ function bindScenario(id,s,p,prior){
    el('move').textContent='较基准 '+pct(ret(v,a))
    const trend=Direct.stage([...p,v])
    el('trends').innerHTML='<span>次日平盘 '+flatTrend(p,market)+'</span><b>假设趋势 '+stageText(market?trend.replace(/\d+$/,''):trend)+'</b>'
-   el('simrows').innerHTML=o.rows.map(r=>'<tr><td>MA'+r.n+'</td><td>'+fmt(r.touch)+'</td><td>'+fmt(r.cut)+'</td><td class="'+color(r.dir)+'">'+fmt(r.next)+(r.next==null?'':r.dir>0?' ↑':r.dir<0?' ↓':' →')+'</td></tr>').join('')
+   el('simrows').innerHTML=o.rows.map(r=>'<tr><td>MA'+r.n+'</td><td>'+fmt(r.now)+'</td><td>'+fmt(r.touch)+'</td><td>'+fmt(r.cut)+'</td><td class="'+color(r.dir)+'">'+fmt(r.next)+(r.next==null?'':r.dir>0?' ↑':r.dir<0?' ↓':' →')+'</td></tr>').join('')
    el('scenario').textContent=(market?o.notes[0].split('，')[0]:o.notes.join(' · ')+(s.cost?' · 预计浮盈亏 '+pct(o.gain):''))
  }
  if(!market)bindPrices(s.x.c,a,input,slider,el('flat'),el('bounds'),simulate)
