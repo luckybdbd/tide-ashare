@@ -804,11 +804,12 @@ const Direct=(()=>{
    }finally{clearTimeout(id)}
  }
  async function dayData(sym,num){
-   for(const url of ['https://web.ifzq.gtimg.cn/appstock/app/fqkline/get','https://proxy.finance.qq.com/ifzqgtimg/appstock/app/fqkline/get']){
+   for(const url of ['https://ifzq.gtimg.cn/appstock/app/fqkline/get','https://web.ifzq.gtimg.cn/appstock/app/fqkline/get','https://proxy.finance.qq.com/ifzqgtimg/appstock/app/fqkline/get']){
      try{
        const raw=await retrieve(url+'?param='+sym+',day,,,'+num+',qfq&_='+Date.now())
        const d=raw?.data?.[sym]
-       if(d&&(d.day?.length||d.qfqday?.length))return {rows:d.qfqday||d.day,q:d.qt?.[sym]}
+       const rows=d?.qfqday?.length?d.qfqday:d?.day
+       if(Array.isArray(rows)&&rows.length)return {rows,q:d.qt?.[sym]}
      }catch{}
    }
    throw Error('日线获取失败，请检查网络或换用系统浏览器重试。')
@@ -895,7 +896,7 @@ const Direct=(()=>{
    if(!codeOk(c))throw Error('请输入沪深北 A 股代码或名称。')
    const sym=symbol(c),isBJ=sym.startsWith('bj')
    const [hist,ix,snap,bj]=await Promise.all([dayData(sym,420).catch(()=>null),dayData('sh000001',150).catch(()=>null),realtime(sym).catch(()=>({})),isBJ?bjDaily(sym).catch(()=>null):null])
-   if(!hist&&!bj)throw Error('没有取得日线，请检查代码、网络或换用系统浏览器重试。')
+   if(!hist&&!bj)throw Error(snap[sym]?'已取得快照，但日线服务暂不可用，暂停判断。请重试。':'日线和快照均未取得，请核对代码或网络后重试。')
    if(isBJ&&(!hist||hist.rows.length<15)&&!bj)throw Error('北交所日线暂不可用，请用系统浏览器重试。')
    const fallback=isBJ&&(!hist||hist.rows.length<15)
    const stock=series(sym,fallback?{q:hist?.q,rows:bj}:hist,snap[sym])
